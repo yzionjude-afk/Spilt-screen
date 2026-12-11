@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101318">
+<title>FINCH FLOAT</title>
+<style>
+:root{--bg:#101318;--panel:#1b2028;--panel2:#242b35;--text:#f3f6f8;--muted:#9aa6b2;--green:#22d69a;--line:#303945}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0,#17372f 0,transparent 35%),var(--bg);color:var(--text);font-family:Arial,sans-serif}
+header{padding:24px 19px 18px} .brand{font-size:25px;font-weight:900;letter-spacing:1px}.brand span{color:var(--green)}.sub{color:var(--muted);font-size:12px;margin-top:6px}
+main{padding:0 15px 30px}.hero{background:linear-gradient(135deg,#1e3c34,#1b242b);border:1px solid #315347;border-radius:20px;padding:17px;margin-bottom:15px}
+.hero h2{margin:0 0 7px;font-size:18px}.hero p{margin:0;color:#c2d5ce;font-size:12px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:13px 0}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px 12px;min-height:108px;color:var(--text);text-align:left}
+.tile b{display:block;margin:10px 0 4px;font-size:14px}.tile small{color:var(--muted);font-size:11px}.ico{font-size:23px}
+.section{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 10px}.section h3{font-size:15px;margin:0}.section small{color:var(--muted)}
+button{cursor:pointer} .action{background:var(--green);color:#07140f;border:0;border-radius:12px;padding:12px 14px;font-weight:800;width:100%;margin-top:9px}
+.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px;width:100%;margin-top:8px}
+.search{width:100%;padding:13px 14px;background:var(--panel);border:1px solid var(--line);border-radius:13px;color:white;outline:none}
+.apps{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}.app{background:var(--panel);border:1px solid var(--line);padding:12px;border-radius:12px;text-align:left;color:var(--text);min-width:0}.app strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.app small{color:var(--muted);font-size:10px;display:block;margin-top:4px;overflow:hidden;text-overflow:ellipsis}
+.status{padding:10px 12px;background:#172a24;border:1px solid #28533f;border-radius:11px;color:#9de8c9;font-size:12px;margin-top:10px}
+footer{text-align:center;color:#65717d;font-size:10px;padding:18px}
+</style></head>
+<body>
+<header><div class="brand">FINCH <span>FLOAT</span></div><div class="sub">MULTITASKING CONTROL CENTER · V1.0</div></header>
+<main>
+<div class="hero"><h2>Your phone. More space.</h2><p>Launch your apps, then keep useful tools floating above them. Drag each floating window by its green title bar.</p><div id="permission" class="status">Checking overlay permission…</div><button class="action" onclick="requestPermission()">Enable floating permission</button></div>
+<div class="section"><h3>Floating tools</h3><small>Open multiple</small></div>
+<div class="grid">
+<button class="tile" onclick="floatTool('notes')"><span class="ico">📝</span><b>Floating Notes</b><small>Quick notes over apps</small></button>
+<button class="tile" onclick="floatTool('calculator')"><span class="ico">🧮</span><b>Calculator</b><small>Basic arithmetic</small></button>
+<button class="tile" onclick="floatTool('browser')"><span class="ico">🌐</span><b>Mini Browser</b><small>Open a web page</small></button>
+<button class="tile" onclick="splitInfo()"><span class="ico">▣</span><b>Split Screen</b><small>Use Android's split-screen menu</small></button>
+</div>
+<div class="section"><h3>Installed apps & games</h3><small id="count">Loading…</small></div>
+<input class="search" id="search" placeholder="Search apps and games…" oninput="renderApps()">
+<div id="apps" class="apps"><div class="status">Loading installed launcher apps…</div></div>
+<footer>FINCH FLOAT · Built for Android · App visibility depends on Android permissions and device policy.</footer>
+</main>
+<script>
+let allApps=[];
+function status(){
+ const el=document.getElementById('permission');
+ try{el.textContent=Android.overlayGranted()?'✓ Floating permission is enabled':'Floating permission is not enabled yet';}
+ catch(e){el.textContent='Native Android bridge unavailable';}
+}
+function requestPermission(){Android.requestOverlay();setTimeout(status,900)}
+function floatTool(kind){Android.startFloating(kind)}
+function splitInfo(){Android.openSplitInstructions()}
+function loadApps(){
+ try{
+  allApps=JSON.parse(Android.getApps()||'[]');
+  allApps.sort((a,b)=>a.name.localeCompare(b.name));
+  document.getElementById('count').textContent=allApps.length+' apps';
+  renderApps();
+ }catch(e){document.getElementById('apps').innerHTML='<div class="status">Could not read apps. Open the installed APK, not this HTML in Chrome.</div>'}
+}
+function renderApps(){
+ const q=document.getElementById('search').value.toLowerCase();
+ const list=allApps.filter(a=>(a.name+' '+a.package).toLowerCase().includes(q));
+ document.getElementById('apps').innerHTML=list.map(a=>`<button class="app" onclick="launch('${a.package.replace(/'/g,"")}')"><strong>📱 ${escapeHtml(a.name)}</strong><small>${escapeHtml(a.package)}</small></button>`).join('')||'<div class="status">No matching apps found.</div>';
+}
+function launch(pkg){Android.launchApp(pkg)}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)status()});
+status();loadApps();
+</script></body></html>
